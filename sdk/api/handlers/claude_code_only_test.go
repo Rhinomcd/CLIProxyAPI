@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -30,7 +31,10 @@ func TestClaudeCodeOnly(t *testing.T) {
 		got, err := restrictClaudeRoute(ctx, tc.protocol, tc.model, tc.model, tc.providers, nil, false)
 		if tc.deny {
 			if err == nil || err.StatusCode != http.StatusForbidden || len(got) != 0 {
-				t.Errorf("expected forbidden for %s via %s", tc.model, tc.protocol)
+				t.Fatalf("expected forbidden for %s via %s", tc.model, tc.protocol)
+			}
+			if !strings.Contains(string(BuildErrorResponseBody(err.StatusCode, err.Error.Error())), "unauthorized_client") {
+				t.Fatal("client policy rejection was mislabeled as quota exhaustion")
 			}
 		} else if err != nil || !slices.Equal(got, tc.providers) {
 			t.Errorf("changed route for %s", tc.model)
@@ -47,7 +51,7 @@ func TestClaudeCodeOnly(t *testing.T) {
 	if err != nil || !slices.Equal(got, []string{"claude"}) {
 		t.Fatalf("unexpected count route %v %v", got, err)
 	}
-	if _, err := restrictClaudeRoute(ctx, "claude", "claude-test", "claude-test", mixed[:1], nil, true); err == nil || err.StatusCode != 503 {
+	if _, err := restrictClaudeRoute(ctx, "claude", "claude-test", "claude-test", mixed[:1], nil, true); err == nil || err.StatusCode != http.StatusNotFound {
 		t.Fatal("fell back to non-Claude provider")
 	}
 	if _, err := restrictClaudeRoute(ctx, "claude", "claude-test", "claude-test", mixed, nil, false); err == nil {
