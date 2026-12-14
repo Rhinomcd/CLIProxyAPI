@@ -79,6 +79,11 @@ func (h *BaseAPIHandler) executeWithAuthManagerFormats(ctx context.Context, entr
 			providers, errMsg = filterExecutionProvidersForOpenAIImage(entryProtocol, normalizedModel, originalRequestedModel, providers, explicitProvider)
 		}
 	}
+	if allowed, denied := restrictClaudeRoute(ctx, entryProtocol, originalRequestedModel, normalizedModel, providers, rawJSON, false); denied != nil {
+		errMsg = denied
+	} else {
+		providers = allowed
+	}
 	if errMsg != nil {
 		return nil, nil, errMsg
 	}
@@ -176,6 +181,11 @@ func (h *BaseAPIHandler) executeCountWithAuthManager(ctx context.Context, handle
 		return h.countWithPluginExecutor(ctx, handlerType, modelName, originalRequestedModel, rawJSON, alt, routeDecision.ExecutorPluginID, execOptions)
 	}
 	providers, normalizedModel, errMsg := h.providersForExecution(modelName, originalRequestedModel, false, routeDecision, execOptions, ctx)
+	if allowed, denied := restrictClaudeRoute(ctx, handlerType, originalRequestedModel, normalizedModel, providers, rawJSON, true); denied != nil {
+		errMsg = denied
+	} else {
+		providers = allowed
+	}
 	if errMsg != nil {
 		return nil, nil, errMsg
 	}
