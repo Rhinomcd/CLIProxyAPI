@@ -28,10 +28,10 @@ func restrictClaudeRoute(ctx context.Context, protocol, requested, resolved stri
 		return providers, nil
 	}
 	if protocol != constant.Claude || !helps.DetectClaudeCodeRequest(headersFromContext(ctx), body, count, claudeCodeClients).Confirmed {
-		return nil, &interfaces.ErrorMessage{StatusCode: http.StatusForbidden, Error: errors.New("Anthropic models require Claude Code")}
+		return nil, &interfaces.ErrorMessage{StatusCode: http.StatusForbidden, Error: errors.New(`{"error":{"message":"Anthropic models require Claude Code","type":"permission_error","code":"unauthorized_client","retryable":false}}`)}
 	}
 	if !hasClaude {
-		return nil, &interfaces.ErrorMessage{StatusCode: http.StatusServiceUnavailable, Error: errors.New("no Claude credential available for this model")}
+		return nil, &interfaces.ErrorMessage{StatusCode: http.StatusNotFound, Error: errors.New("No enabled Claude account serves this model. Check the Claude login and weekly reserve in CLIProxyAPI.")}
 	}
 	return []string{constant.Claude}, nil
 }
