@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/MoeForge/moego/json"
+	"github.com/router-for-me/CLIProxyAPI/v8/internal/constant"
 	misc "github.com/router-for-me/CLIProxyAPI/v8/internal/misc"
 	log "github.com/sirupsen/logrus"
 )
@@ -1822,7 +1823,7 @@ func (r *ModelRegistry) GetAvailableModelInfos() []*ModelInfo {
 	result := make([]*ModelInfo, 0, len(r.models))
 	for _, registration := range r.models {
 		available, _ := modelRegistrationAvailability(registration, now)
-		if !available || registration == nil || registration.Info == nil {
+		if !available || registration == nil || registration.Info == nil || hiddenFromOtherClients(registration) {
 			continue
 		}
 		result = append(result, cloneModelInfo(registration.Info))
@@ -2020,6 +2021,9 @@ func (r *ModelRegistry) buildAvailableModelsLocked(handlerType string, now time.
 			expiresAt = registrationExpiresAt
 		}
 		if !available || registration == nil {
+			continue
+		}
+		if handlerType != constant.Claude && hiddenFromOtherClients(registration) {
 			continue
 		}
 
